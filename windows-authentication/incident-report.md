@@ -1,9 +1,16 @@
-# Authentication investigation — simulated case
+# Simulated authentication investigation
 
-Dataset: eight synthetic events, UTC. Six failures (4625) from 192.0.2.10 targeting labuser on WIN-LAB, 10:00–10:05; a success (4624) follows at 10:06. One unrelated failure originates from 198.51.100.20. Expected detection: repeated failures followed by a success, warranting investigation; compromise is not established.
+## Scope
+139 synthetic events, UTC, documentation-only IP addresses. No actual compromise or live Splunk execution is claimed.
 
-## Response
-Validate logon type, account ownership, source context and endpoint activity. If unauthorized, contain the affected account, revoke sessions, reset credentials and review MFA. Preserve evidence and document decisions.
+## Expected findings
+- 09:00–09:59: 120 baseline events, including 11 failures.
+- 10:00–10:03:30: eight failures against labuser from 192.0.2.10.
+- 10:04: successful authentication for the same account/source/host. Possible credential compromise; not proof.
+- 11:00–11:00:45: ten failures against ten distinct accounts from 192.0.2.20. Possible password spraying.
 
-## Limitations
-Synthetic data; no live attack or Splunk execution claimed. Documentation-range IPs are not real indicators. No screenshots are supplied.
+## Triage
+Validate logon type, source ownership, account activity and endpoint telemetry. Check approved scanners and user mistakes. Escalate suspicious success; preserve evidence, revoke sessions and reset credentials if unauthorized. Review MFA and monitor recurrence.
+
+## Evidence status
+Expected results derived from the generated CSV; Splunk searches and screenshots remain pending. No fabricated screenshots.
