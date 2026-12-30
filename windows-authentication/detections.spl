@@ -1,0 +1,9 @@
+index=soc_lab sourcetype=csv EventCode=4625
+| sort 0 _time
+| streamstats time_window=5m count AS failures BY src_ip user host
+| where failures>=5
+| table _time src_ip user host failures
+
+# Run separately: review successful logons
+index=soc_lab sourcetype=csv EventCode=4624
+| table _time src_ip user host
