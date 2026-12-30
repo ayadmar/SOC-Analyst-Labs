@@ -1,9 +1,25 @@
+# Run each search separately; headings are not SPL.
+# 1. Repeated failures
 index=soc_lab sourcetype=csv EventCode=4625
 | sort 0 _time
 | streamstats time_window=5m count AS failures BY src_ip user host
 | where failures>=5
 | table _time src_ip user host failures
 
-# Run separately: review successful logons
-index=soc_lab sourcetype=csv EventCode=4624
-| table _time src_ip user host
+# 2. Password spray candidates
+index=soc_lab sourcetype=csv EventCode=4625
+| bin _time span=5m
+| stats count AS failures dc(user) AS accounts values(user) AS targets BY _time src_ip host
+| where accounts>=5
+
+# 3. Success after failures
+index=soc_lab sourcetype=csv (EventCode=4624 OR EventCode=4625)
+| eval failed=if(EventCode=4625,1,0)
+| sort 0 _time
+| streamstats current=f time_window=5m sum(failed) AS prior_failures BY src_ip user host
+| where EventCode=4624 AND prior_failures>=5
+| table _time src_ip user host prior_failures
+
+# 4. Overview
+index=soc_lab sourcetype=csv
+| timechart span=5m count BY EventCode
