@@ -1,0 +1,2 @@
+index=soc_lab sourcetype=csv
+| stats count BY EventCode
