@@ -1,21 +1,48 @@
-# Windows Authentication Investigation | SOC Lab
+# Windows Authentication Threat Investigation
 
-## Objective
-Investigate failed Windows logons (4625), successful logons (4624), brute-force candidates and password spraying using Splunk SPL.
+**SOC Analyst Lab | Splunk SPL | Windows Security Events**
 
-## Dataset
-139 synthetic events: 120 baseline events, eight targeted failures, one subsequent success, ten spray-like failures. All timestamps UTC; IPs are reserved for documentation. This is a simulation, not exported Windows telemetry.
+> Simulation using synthetic authentication telemetry. CSV findings independently verified; Splunk execution pending.
 
-## Reproduction
-1. Create index soc_lab in Splunk.
-2. Import data/events.csv as CSV, verify _time parsing and field extraction.
-3. Select December 30, 2026 UTC as the search range.
-4. Run each query in detections.spl separately (omit headings).
-5. Compare results with incident-report.md and capture genuine screenshots.
-6. Run python3 validate.py for independent dataset checks.
+## Executive summary
 
-## Detection logic
-Five failures per source/account/host within five minutes; five distinct failed accounts per source/host in a five-minute bucket; successful logon following at least five failures within five minutes. Bucket boundaries and shared IPs can affect results. Tune to local baseline.
+This lab investigates suspicious authentication activity using Windows event identifiers 4624 and 4625. The dataset contains 139 events, including 29 failures and 110 successes. Two suspicious patterns are present: repeated failures followed by a successful logon and failures distributed across ten accounts.
 
-## Status
-Dataset and reference checks provided; Splunk runtime validation and evidence screenshots pending.
+## Investigation workflow
+
+1. Establish baseline and event counts.
+2. Identify repeated failures by source, account and host.
+3. Detect password spraying across multiple accounts.
+4. Correlate successful logons with preceding failures.
+5. Assess confidence, document limitations and recommend response.
+
+## Findings
+
+| Scenario | Source | Observed result |
+|---|---|---|
+| Targeted guessing | 192.0.2.10 | 8 failures, then 1 success |
+| Password spray | 192.0.2.20 | 10 distinct accounts |
+| Baseline | 198.51.100.0/24 | 120 events |
+
+All IP addresses are documentation-only. Findings indicate suspicious patterns, not confirmed compromise.
+
+## Repository guide
+
+- [Dataset](data/events.csv)
+- [Individual SPL searches](queries/)
+- [Investigation report](incident-report.md)
+- [Verified reference results](evidence/reference-results.md)
+- [Splunk setup and evidence guide](evidence/README.md)
+- [Python validation](validate.py)
+
+## Reproduce
+
+Create index soc_lab, import the CSV with sourcetype csv, verify UTC timestamps and field extraction, and search December 30, 2026 UTC. Run each query separately. Run python3 validate.py to check the dataset.
+
+## MITRE ATT&CK mapping
+
+T1110.001 Password Guessing and T1110.003 Password Spraying are candidate behavioral mappings, not proof of attacker intent.
+
+## Limitations
+
+Synthetic data lacks logon type, failure reason, process and endpoint context. No production telemetry or fabricated Splunk screenshots are included. Fixed spray buckets may miss activity across boundaries. Validate and tune detections before operational use.
