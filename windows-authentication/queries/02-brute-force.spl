@@ -1,5 +1,5 @@
-index=soc_lab sourcetype=csv EventCode=4625
-| sort 0 _time
-| streamstats time_window=5m count AS failures BY src_ip user host
-| where failures>=5
-| stats max(failures) AS peak min(_time) AS first_alert max(_time) AS last_alert BY src_ip user host
+source="events.csv" sourcetype="csv" EventCode=4625
+| rex field=_raw "^[^,]+,[^,]+,(?<src_ip>[^,]+),(?<account>[^,]+),"
+| stats count AS failed_attempts by src_ip account
+| where failed_attempts >= 5
+| sort - failed_attempts

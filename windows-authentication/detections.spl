@@ -1,25 +1,35 @@
-# Run each search separately; headings are not SPL.
-# 1. Repeated failures
-index=soc_lab sourcetype=csv EventCode=4625
-| sort 0 _time
-| streamstats time_window=5m count AS failures BY src_ip user host
-| where failures>=5
-| table _time src_ip user host failures
+# Run each search separately; comment headings are not SPL.
 
-# 2. Password spray candidates
-index=soc_lab sourcetype=csv EventCode=4625
+# 01 · Event overview
+source="events.csv" sourcetype="csv"
+
+# 02 · Failed logon analysis
+source="events.csv" sourcetype="csv" ",4625,"
+
+# 03 · Brute-force detection
+source="events.csv" sourcetype="csv" EventCode=4625
+| rex field=_raw "^[^,]+,[^,]+,(?<src_ip>[^,]+),(?<account>[^,]+),"
+| stats count AS failed_attempts by src_ip account
+| where failed_attempts >= 5
+| sort - failed_attempts
+
+# 04 · Password spraying detection
+source="events.csv" sourcetype="csv" EventCode=4625
+| rex field=_raw "^[^,]+,[^,]+,(?<src_ip>[^,]+),(?<account>[^,]+),"
 | bin _time span=5m
-| stats count AS failures dc(user) AS accounts values(user) AS targets BY _time src_ip host
-| where accounts>=5
+| stats count AS failed_attempts dc(account) AS targeted_accounts by _time src_ip
+| where targeted_accounts >= 5
+| sort - targeted_accounts
 
-# 3. Success after failures
-index=soc_lab sourcetype=csv (EventCode=4624 OR EventCode=4625)
-| eval failed=if(EventCode=4625,1,0)
+# 05 · Successful logon correlation
+source="events.csv" sourcetype="csv" (EventCode=4624 OR EventCode=4625)
+| rex field=_raw "^[^,]+,[^,]+,(?<src_ip>[^,]+),(?<account>[^,]+),"
 | sort 0 _time
-| streamstats current=f time_window=5m sum(failed) AS prior_failures BY src_ip user host
+| streamstats time_window=10m count(eval(EventCode=4625)) AS prior_failures by src_ip account
 | where EventCode=4624 AND prior_failures>=5
-| table _time src_ip user host prior_failures
+| table _time src_ip account prior_failures
 
-# 4. Overview
-index=soc_lab sourcetype=csv
-| timechart span=5m count BY EventCode
+# 06 · Authentication dashboard
+source="events.csv" sourcetype="csv"
+| eval Status=case(EventCode=4624,"Successful Login",EventCode=4625,"Failed Login")
+| stats count AS Total by Status

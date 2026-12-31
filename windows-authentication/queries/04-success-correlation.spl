@@ -1,6 +1,6 @@
-index=soc_lab sourcetype=csv (EventCode=4624 OR EventCode=4625)
-| eval failed=if(EventCode=4625,1,0)
+source="events.csv" sourcetype="csv" (EventCode=4624 OR EventCode=4625)
+| rex field=_raw "^[^,]+,[^,]+,(?<src_ip>[^,]+),(?<account>[^,]+),"
 | sort 0 _time
-| streamstats current=f time_window=5m sum(failed) AS prior_failures BY src_ip user host
+| streamstats time_window=10m count(eval(EventCode=4625)) AS prior_failures by src_ip account
 | where EventCode=4624 AND prior_failures>=5
-| table _time src_ip user host prior_failures
+| table _time src_ip account prior_failures

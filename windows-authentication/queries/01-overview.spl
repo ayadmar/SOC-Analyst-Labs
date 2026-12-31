@@ -1,2 +1,1 @@
-index=soc_lab sourcetype=csv
-| stats count BY EventCode
+source="events.csv" sourcetype="csv"

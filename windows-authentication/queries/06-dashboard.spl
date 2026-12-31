@@ -1,0 +1,3 @@
+source="events.csv" sourcetype="csv"
+| eval Status=case(EventCode=4624,"Successful Login",EventCode=4625,"Failed Login")
+| stats count AS Total by Status
